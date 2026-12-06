@@ -1,0 +1,89 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Great Powers 1905</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Old+Standard+TT:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6dec9;--pg:#f1ead8;--ink:#2a2118;--red:#7a1f1a;--brass:#9a7425;--green:#1f3a2e;--line:#8a7a5a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#161512;--pg:#211e18;--ink:#e8dfc8;--red:#d77b6f;--brass:#c9a24d;--green:#0f1f18;--line:#6d6246}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Old Standard TT',Georgia,serif}
+header{background:var(--green);color:#efe3c0;text-align:center;padding:16px 12px 8px;border-bottom:4px double var(--brass)}
+header h1{font:400 clamp(26px,5vw,42px)/1.1 'IM Fell English',Georgia,serif;margin:0}header p{margin:4px 0 8px;font-size:14px;color:#cdbf94;font-style:italic}
+nav{display:flex;flex-wrap:wrap;justify-content:center}nav a{color:#efe3c0;text-decoration:none;padding:6px 10px;font-size:15px;border-top:2px solid transparent}nav a:hover,nav a.on{border-top-color:var(--brass);background:#0000002e}
+main{max-width:1000px;margin:20px auto;padding:0 14px}section{background:var(--pg);border:1px solid var(--line);outline:3px double var(--line);outline-offset:-9px;padding:30px 26px}
+h2{font:400 31px/1.2 'IM Fell English',Georgia,serif;color:var(--red);text-align:center;margin:0 0 4px}.sub{text-align:center;font-style:italic;margin:0 0 18px;border-bottom:1px solid var(--line);padding-bottom:12px}h3{margin:20px 0 6px;border-bottom:1px solid var(--line)}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;border-bottom:2px solid var(--ink);padding:5px 8px}td{padding:5px 8px;border-bottom:1px dotted var(--line);vertical-align:top}.n{text-align:right}tr.me td{background:#9a742526;font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:14px}button,select,input{font:inherit;color:var(--ink);background:var(--pg);border:1px solid var(--ink);padding:3px 12px}button{cursor:pointer}button:hover,button.on{background:var(--green);color:#efe3c0}
+header select{background:#f1ead8;color:#2a2118}header button{background:none;color:#efe3c0;border-color:#cdbf94;padding:0 8px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:3px 18px}dt{font-weight:700}dd{margin:0}.tag{display:inline-block;border:1px solid var(--line);padding:1px 9px;margin:2px}.err{color:var(--red)}
+.map{position:relative}.map img{width:100%;display:block;filter:sepia(.55);border:1px solid var(--ink)}.pin{position:absolute;width:16px;height:16px;border:2px solid #f1ead8;transform:translate(-50%,-50%) rotate(45deg);cursor:pointer}.pin.sel{box-shadow:0 0 0 4px #9a7425cc}.pin span{position:absolute;left:20px;top:6px;transform:rotate(-45deg);white-space:nowrap;font:700 13px serif;color:#2a2118;background:#f1ead8d9;padding:0 4px}
+dialog{background:var(--pg);color:var(--ink);border:2px solid var(--ink);max-width:min(520px,94vw);width:100%}dialog label{display:block;margin:6px 0}dialog input:not([type=checkbox]),dialog select{display:block;width:100%}
+</style></head><body>
+<header><h1 id="nm"></h1><p>Ministry of State Records &middot; Anno Domini 1905</p><nav id="nav"></nav><p id="clk"></p><p>Viewing <select id="sel"></select> &middot; <span id="who"></span></p></header>
+<main id="main"></main>
+<dialog id="dlg"><h3 id="dh"></h3><form id="df"></form></dialog>
+<dialog id="ld"><h3>Log in</h3><form id="lf"><label>Username<input name="username" autocomplete="username"></label><label>Password<input name="password" type="password" autocomplete="current-password"></label><p id="le" class="err"></p><button>Enter</button> <button type="button" data-a="close">Cancel</button></form></dialog>
+<script>
+const IDEO={"Absolute Monarchism":["Rule by royal decree.",{"Stability":8,"Army morale":5,"Trade income":-5}],"Constitutional Monarchism":["Crown and parliament together.",{"Stability":5,"Trade income":5,"Army morale":3}],"Liberal Republicanism":["Free trade and elected government.",{"Trade income":10,"Research speed":5,"Army morale":-3}],"Socialism":["The state serves the working masses.",{"Industry":10,"Manpower":5,"Stability":-3}],"Imperialism":["Glory through conquest and colonies.",{"Manpower":10,"Army morale":8,"Trade income":-4}],"Agrarianism":["Strength from the land and the plough.",{"Grain":10,"Stability":5,"Industry":-5}],"Nationalism":["One people, one nation.",{"Army morale":10,"Manpower":5,"Research speed":-5}]};
+const CATS={GDP:"gdp",Research:"research",Industry:"industry",Military:"power",Land:"land",Population:"pop"};
+const PAGES=[["home","The Realm"],["map","Map"],["resources","Resources"],["military","Military"],["rankings","Rankings"],["ideology","Ideology"],["allies","Allies"],["science","Science"],["companies","Companies"],["organisations","Organisations"],["parties","Parties"],["rebellions","Rebellions"]];
+let st,cur,cat="GDP";const $=i=>document.getElementById(i);
+const e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const api=async(m,u,b)=>{const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j};
+const nat=i=>st.nations.find(n=>n.id==i)||{name:"(removed)",allies:{},resources:{},military:{},tech:[]};
+const adm=()=>st.me&&["owner","admin"].includes(st.me.role);
+const can=(c,r)=>adm()||(st.me&&st.me.role=="nation"&&(c=="nations"?r.id==st.me.nation:r.nation==st.me.nation));
+const cl=n=>/^#[0-9a-f]{3,6}$/i.test(n.color)?n.color:"#555";
+const tg=m=>Object.entries(m||{}).map(([k,v])=>`<span class="tag">${e(k)} ${v>0?"+":""}${v}%</span>`).join(" ");
+const fv=(t,v)=>t=="ref"?e(nat(v).name):t=="b"?(v?"Yes":"No"):t=="l"?e((v||[]).join(", ")):t=="kv"?e(Object.entries(v||{}).map(([k,x])=>k+": "+x).join(", ")):e(v);
+const kvt=(o,h)=>`<div class="wrap"><table><tr><th>${h}</th><th class="n">Value</th></tr>${Object.entries(o||{}).map(([k,v])=>`<tr><td>${e(k)}</td><td class="n">${e(v)}</td></tr>`).join("")||"<tr><td colspan=2>None</td></tr>"}</table></div>`;
+const N=()=>nat(cur),eb=n=>can("nations",n)?`<p><button data-a="edit" data-c="nations" data-i="${n.id}">Edit nation stats</button></p>`:"";
+const hd=(t,s)=>`<h2>${t}</h2><p class="sub">${s}</p>`;
+function crud(c,cols){const sc=st.schema[c],ks=cols||Object.keys(sc);
+return `${st.me&&(c!="nations"||adm())?`<p><button data-a="add" data-c="${c}">+ Add</button></p>`:""}<div class="wrap"><table><tr>${ks.map(k=>`<th>${k}</th>`).join("")}<th></th></tr>${st[c].map(r=>`<tr>${ks.map(k=>`<td>${fv(sc[k],r[k])}</td>`).join("")}<td>${can(c,r)?`<button data-a="edit" data-c="${c}" data-i="${r.id}">Edit</button> <button data-a="del" data-c="${c}" data-i="${r.id}">Delete</button>`:""}</td></tr>`).join("")||`<tr><td colspan=${ks.length+1}>None yet.</td></tr>`}</table></div>`}
+const V={
+home:()=>{const n=N(),I=IDEO[n.ideology]||["",{}];return `${hd(e(n.name),e(n.government)+" &middot; "+e(n.ideology))}<p>${e(n.blurb)}</p><dl><dt>Ruler</dt><dd>${e(n.ruler)}</dd><dt>Capital</dt><dd>${e(n.capital)}</dd><dt>Population</dt><dd>${n.pop} million</dd><dt>Area</dt><dd>${n.land} thousand sq. km</dd><dt>GDP</dt><dd>${n.gdp}</dd><dt>Ideology boosts</dt><dd>${tg(I[1])}</dd></dl>${eb(n)}`},
+map:()=>`${hd("Chart of the World","Click a mark to view that nation")}<div class="map"><img src="/map.png" alt="World map">${st.nations.map(n=>`<div class="pin${n.id==cur?" sel":""}" data-a="pin" data-i="${n.id}" style="left:${+n.x}%;top:${+n.y}%;background:${cl(n)}" title="${e(n.name)}"><span>${e(n.name)}</span></div>`).join("")}</div>`,
+resources:()=>{const n=N();return hd("State Stores",e(n.name))+kvt(n.resources,"Resource")+eb(n)},
+military:()=>{const n=N();return hd("Armed Forces",e(n.name)+" &middot; Military power "+n.power)+kvt(n.military,"Unit")+eb(n)},
+rankings:()=>{const k=CATS[cat];return hd("Table of the Powers","Select a category")+`<div class="tabs">${Object.keys(CATS).map(c=>`<button data-a="cat" data-c="${c}" class="${c==cat?"on":""}">${c}</button>`).join("")}</div><div class="wrap"><table><tr><th>No.</th><th>Nation</th><th>Ideology</th><th class="n">${cat}</th></tr>${[...st.nations].sort((a,b)=>b[k]-a[k]).map((n,i)=>`<tr class="${n.id==cur?"me":""}"><td>${i+1}</td><td>${e(n.name)}</td><td>${e(n.ideology)}</td><td class="n">${n[k]}</td></tr>`).join("")}</table></div>`},
+ideology:()=>hd("Ideology &amp; Doctrine","Each nation follows one doctrine, which grants boosts")+`<div class="wrap"><table><tr><th>Doctrine</th><th>Boosts</th><th>Nations</th></tr>${Object.entries(IDEO).map(([k,d])=>`<tr><td><b>${k}</b><br><i>${d[0]}</i></td><td>${tg(d[1])}</td><td>${e(st.nations.filter(n=>n.ideology==k).map(n=>n.name).join(", ")||"None")}</td></tr>`).join("")}</table></div>`,
+allies:()=>{const n=N(),r=st.nations.filter(o=>o.id!=n.id&&Object.keys(o.allies||{}).includes(n.name));return hd("Treaties &amp; Foreign Favour",e(n.name))+kvt(n.allies,"Ally (boost it grants)")+`<h3>Nations listing ${e(n.name)} as an ally</h3><p>${e(r.map(o=>o.name).join(", ")||"None")}</p>`+eb(n)},
+science:()=>{const n=N();return hd("Science &amp; Industry",e(n.name))+`<dl><dt>Research points</dt><dd>${n.research}</dd><dt>Industry</dt><dd>${n.industry}</dd><dt>Technologies</dt><dd>${e((n.tech||[]).join(", ")||"None yet")}</dd></dl>`+eb(n)},
+companies:()=>hd("Companies","Firms of every nation")+crud("companies"),
+organisations:()=>hd("Organisations","Leagues, alliances and societies")+crud("organisations"),
+parties:()=>hd("Political Parties","Parties of every nation")+crud("parties"),
+rebellions:()=>hd("Rebellions","Insurrections and movements")+crud("rebellions"),
+admin:()=>{const o=st.me.role=="owner";return hd("Administration","Clock, nations, accounts and the audit log")+clockForm(o)+"<h3>Nations</h3>"+crud("nations",["name","ruler","ideology","gdp","research"])+`<h3>Accounts</h3><div class="wrap"><table><tr><th>User</th><th>Role</th><th>Nation</th><th></th></tr>${st.users.map(u=>`<tr><td>${e(u.username)}</td><td>${u.role}</td><td>${u.nation?e(nat(u.nation).name):""}</td><td>${u.role!="owner"||u.id==st.me.id?`<button data-a="pw" data-i="${u.id}">Set password</button> `:""}${u.role!="owner"?`<button data-a="udel" data-i="${u.id}">Delete</button>`:""}</td></tr>`).join("")}</table></div><form id="uf"><h3>New account</h3><input name="username" placeholder="username"> <input name="password" type="password" placeholder="password (8+)"> <select name="role"><option value="nation">nation</option>${o?'<option value="admin">admin</option>':""}</select> <select name="nation">${st.nations.map(n=>`<option value="${n.id}">${e(n.name)}</option>`).join("")}</select> <button>Create</button> <span class="err" id="ue"></span></form><h3>Audit log</h3><div class="wrap"><table>${st.log.map(l=>`<tr><td>${new Date(l.t).toLocaleString()}</td><td>${e(l.by)}</td><td>${e(l.m)}</td></tr>`).join("")}</table></div>`}};
+function render(){const pg=PAGES.concat(adm()?[["admin","Admin"]]:[]),h=(location.hash||"#home").slice(1),id=pg.some(p=>p[0]==h)?h:"home";
+$("nm").textContent=st.nations.length?N().name:"Great Powers";$("sel").innerHTML=st.nations.map(n=>`<option value="${n.id}"${n.id==cur?" selected":""}>${e(n.name)}</option>`).join("");
+$("nav").innerHTML=pg.map(p=>`<a href="#${p[0]}" class="${p[0]==id?"on":""}">${p[1]}</a>`).join("");
+$("who").innerHTML=st.me?`${e(st.me.username)} (${st.me.role}) <button data-a="mypw">Password</button> <button data-a="logout">Log out</button>`:`<button data-a="login">Log in</button>`;
+$("main").innerHTML=`<section>${st.nations.length||id=="admin"?V[id]():"No nations yet."}</section>`;document.title=$("nm").textContent+" · "+pg.find(p=>p[0]==id)[1];tick()}
+async function load(){st=await api("GET","/api/state");st.t0=Date.now();if(!st.nations.some(n=>n.id==cur))cur=(st.me&&st.me.nation)||(st.nations[0]||{}).id;render()}
+function edit(c,i){const rec=i?st[c].find(x=>x.id==i):{},a=adm(),sc=st.schema[c],al=Object.keys(sc).filter(k=>a||(c=="nations"?st.nationEdit.includes(k):k!="nation"));
+$("dh").textContent=(i?"Edit ":"New ")+c.replace(/s$/,"");
+$("df").innerHTML=al.map(k=>{const t=sc[k],v=rec[k]??"";let x;
+if(t=="ref")x=`<select name="${k}">${st.nations.map(n=>`<option value="${n.id}"${n.id==v?" selected":""}>${e(n.name)}</option>`).join("")}</select>`;
+else if(k=="ideology")x=`<select name="${k}">${Object.keys(IDEO).map(o=>`<option${o==v?" selected":""}>${o}</option>`).join("")}</select>`;
+else if(t=="b")x=`<input type="checkbox" name="${k}"${v?" checked":""}>`;
+else x=`<input name="${k}" type="${t=="n"?"number":"text"}" step="any" value="${e(t=="l"?(v||[]).join(", "):t=="kv"?Object.entries(v||{}).map(([p,q])=>p+":"+q).join(", "):v)}">`;
+return `<label>${k}${t=="kv"?" (name:value, name:value)":t=="l"?" (comma separated)":""}${x}</label>`}).join("")+(c=="nations"&&!i?'<label>Login username (optional)<input name="username"></label><label>Login password (8+)<input name="password" type="password"></label>':"")+'<p id="de" class="err"></p><button>Save</button> <button type="button" data-a="close">Cancel</button>';
+$("dlg").dataset.c=c;$("dlg").dataset.i=i||"";$("dlg").showModal()}
+$("df").onsubmit=async ev=>{ev.preventDefault();const d=$("dlg").dataset,b={};for(const x of $("df").elements)if(x.name)b[x.name]=x.type=="checkbox"?x.checked:x.value;
+try{await api(d.i?"PATCH":"POST","/api/"+d.c+(d.i?"/"+d.i:""),b);$("dlg").close();await load()}catch(x){$("de").textContent=x.message}};
+$("lf").onsubmit=async ev=>{ev.preventDefault();try{await api("POST","/api/login",Object.fromEntries(new FormData($("lf"))));$("ld").close();$("lf").reset();$("le").textContent="";await load()}catch(x){$("le").textContent=x.message}};
+$("sel").onchange=ev=>{cur=ev.target.value;render()};
+addEventListener("hashchange",()=>st&&render());
+document.addEventListener("submit",async ev=>{if(ev.target.id!="uf")return;ev.preventDefault();try{await api("POST","/api/users",Object.fromEntries(new FormData(ev.target)));await load()}catch(x){$("ue").textContent=x.message}});
+document.addEventListener("click",async ev=>{const t=ev.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,d=t.dataset;
+try{if(a=="close")t.closest("dialog").close();else if(a=="edit")edit(d.c,d.i);else if(a=="add")edit(d.c);
+else if(a=="del"){if(confirm("Delete permanently?")){await api("DELETE",`/api/${d.c}/${d.i}`);await load()}}
+else if(a=="pin"){cur=d.i;location.hash="home";render()}else if(a=="cat"){cat=d.c;render()}
+else if(a=="login")$("ld").showModal();else if(a=="logout"){await api("POST","/api/logout");await load()}
+else if(a=="pw"||a=="mypw"){const p=prompt("New password (8+ characters)");if(p){await api("PATCH","/api/users/"+(a=="pw"?d.i:st.me.id),{password:p});alert("Password changed")}}
+else if(a=="udel"){if(confirm("Delete this account?")){await api("DELETE","/api/users/"+d.i);await load()}}}catch(x){alert(x.message)}});
+function tick(){if(!st)return;const c=st.clock,g=c.startGame+(c.now+Date.now()-st.t0-c.startReal)/(c.daysPerYear*864e5)*365.25*864e5;
+$("clk").textContent=new Date(g).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})+" · 1 year = "+c.daysPerYear+" real days"}
+function clockForm(o){return o?`<form id="cf"><h3>Game clock</h3>1 in-game year = <input name="daysPerYear" type="number" min="2" max="5" step="0.5" value="${st.clock.daysPerYear}" style="width:5em"> real days (2 to 5) &nbsp; Set current date <input name="date" type="date"> (optional) <button>Save</button> <span class="err" id="ce"></span></form>`:`<h3>Game clock</h3><p>1 year = ${st.clock.daysPerYear} real days (the owner sets this).</p>`}
+document.addEventListener("submit",async ev=>{if(ev.target.id!="cf")return;ev.preventDefault();try{const b=Object.fromEntries(new FormData(ev.target));if(!b.date)delete b.date;await api("PATCH","/api/settings",b);await load()}catch(x){$("ce").textContent=x.message}});
+setInterval(tick,30000);
+load();
+</script></body></html>
